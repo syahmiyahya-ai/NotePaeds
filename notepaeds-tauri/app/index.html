@@ -240,7 +240,7 @@ const snippets=[
     "group": "Structural snippets",
     "title": "ED Clerking",
     "desc": "Complete ED clerking structure",
-    "text": "== ED CLERKING ==\n\n<insert Patiend ID here>\n\nNKMI / NKDA\nImmunisation: Up to age\nUnderlying:\n\n\n\n\n___________________________________________\n\nReferred from:\n\nP/W :\n\n\n\n\n\n\n\nOtherwise,\nno fever\nno cough\nno runny nose\nno sore throat\nno noisy breathing\nno rapid breathing\nno chest pain\nno abdominal pain\nno vomiting\nno diarrhoea\nno constipation\nno abdominal distension\nno urinary symptoms\nno reduced urine output\nno seizure\nno altered behaviour\nno lethargy\nno meningism\nno rashes\nno bleeding tendency\nno trauma\nno recent travel\nno sick contact\n\n\n\nactive as usual\ntolerating orally\nPU/BO normal\n\n\n\n\nO/E:\nAlert, active, comfortable\nPink, not cyanosed\nGood pulse volume, CRT <2s\nWarm peripheries, Moist mucosa\nClinically well hydrated\nNot in respiratory distress\n\nTongue not coated\nNormal skin turgor\nNo sunken eyes\n\nNo nasal flaring\nNo grunting\nNo tracheal tug\nNo head bobbing\nNo recession\n\nVitals:\n<insert Vital sign here>\n\n\n\nLungs: Equal A/E , No crepitations, No rhonchi, No wheeze\nCVS: DRNM\nPA: Soft, Not distended, No guarding\n\n\nImp:\n1. \n\n\nPlan:\nIX - \n\n(A+B)\n\n(C)\nhydration\n\nMeds\n\n\n(D)\n\n\n\n- Allow discharge if clinically well\n- Explain diagnosis to caregiver\n- KK / Clinic follow up if required\n- TCA to ED STAT if: \npersistent fever, reduced oral intake, reduced urine output, persistent vomiting, respiratory distress, excessive lethargy, seizure, worsening symptoms\n"
+    "text": "== ED CLERKING ==\n\n<insert Patiend ID here>\n\nNKMI / NKDA\nImmunisation: Up to age\nUnderlying :-\n\n\n\n\n___________________________________________\n\nReferred from :-\n\nP/W :-\n\n\n\n\n\n\n\nOtherwise :-\nno fever\nno cough\nno runny nose\nno sore throat\nno noisy breathing\nno rapid breathing\nno chest pain\nno abdominal pain\nno vomiting\nno diarrhoea\nno constipation\nno abdominal distension\nno urinary symptoms\nno reduced urine output\nno seizure\nno altered behaviour\nno lethargy\nno meningism\nno rashes\nno bleeding tendency\nno trauma\nno recent travel\nno sick contact\n\n\n\nactive as usual\ntolerating orally\nPU/BO normal\n\n\n\n\nO/E :-\nAlert, active, comfortable\nPink, not cyanosed\nGood pulse volume, CRT <2s\nWarm peripheries, Moist mucosa\nClinically well hydrated\nNot in respiratory distress\n\nTongue not coated\nNormal skin turgor\nNo sunken eyes\n\nNo nasal flaring\nNo grunting\nNo tracheal tug\nNo head bobbing\nNo recession\n\nVitals:\n<insert Vital sign here>\n\n\n\nLungs: Equal A/E , No crepitations, No rhonchi, No wheeze\nCVS: DRNM\nPA: Soft, Not distended, No guarding\n\n\nIMP:\n1. \n\n\nPLAN:\nIX - \n\n(A+B)\n\n(C)\nhydration\n\nMeds\n\n\n(D)\n\n\n\n- Allow discharge if clinically well\n- Explain diagnosis to caregiver\n- KK / Clinic follow up if required\n- TCA to ED STAT if: \npersistent fever, reduced oral intake, reduced urine output, persistent vomiting, respiratory distress, excessive lethargy, seizure, worsening symptoms\n"
   },
   {
     "id": "normal_exam",
@@ -535,8 +535,7 @@ function managesnippets(){const custom=prefs.customSnippets||[];openDialog('Mana
 function idParser(){openDialog('Patient ID parser',`<div class="tiny" style="margin-bottom:8px">Paste a HIS header, table row or labelled demographic block. Recognises WCH/MRN/RN/Patient ID, name, sex, DOB, age and an explicit weight.</div><textarea id="idInput" class="area" placeholder="WCH0193423 Patient Name Female 01/01/2022 4Y 4M 2D Weight: 14.3 kg"></textarea><div class="preview" id="idPreview">Preview appears here.</div>`,[{label:'Cancel'},{label:'Insert',primary:true,close:false,fn:()=>{const r=parseId($('#idInput').value,patientWeight(active().text));if(r.ok){insertParsedPatientId(r.text);closeDialog()}}}]);const update=()=>{const r=parseId($('#idInput').value,patientWeight(active().text));$('#idPreview').textContent=r.ok?r.text:r.msg};$('#idInput').oninput=update;$('#idInput').focus()}
 function patientWeight(text){const matches=[...String(text||'').matchAll(/^Weight:\s*(\d+(?:\.\d+)?)\s*kg\s*$/gmi)];return matches.length?matches[matches.length-1][1]:''}
 function insertParsedVitals(text){
-  if(insertIntoPlaceholders(text,'vitals'))return;
-  insertText(text);
+  if(!insertIntoPlaceholders(text,'vitals'))insertText(text);
   const weight=patientWeight(text),p=active();
   if(weight&&Number(weight)>0&&/^Weight:\s*_+\s*kg\s*$/mi.test(p.text)){
     p.text=p.text.replace(/^Weight:[ \t]*_+[ \t]*kg[ \t]*$/gmi,'Weight: '+weight+' kg');
@@ -561,7 +560,7 @@ function parseId(raw,weightOverride=''){
   if(!age){const parts=s.match(/\b\d+\s*(?:Y|YR|YEAR|M|MO|MONTH|D|DAY)S?\b/gi);if(parts)age=parts.join(' ')}
   age=(age.match(/\d+\s*(?:Y|YR|YEAR|M|MO|MONTH|D|DAY)S?/gi)||[]).map(part=>part.replace(/\s+/g,'').replace(/YEARS?/i,'Y').replace(/YRS?/i,'Y').replace(/MONTHS?/i,'M').replace(/MOS?/i,'M').replace(/DAYS?/i,'D')).join(' ');
   const sex=/^(?:f|female|girl)$/i.test(sexValue)?'Girl':/^(?:m|male|boy)$/i.test(sexValue)?'Boy':'';
-  name=name.replace(/\s{2,}/g,' ').replace(/[|;,]+$/,'').trim();if(!name||(!id&&!dob&&!age&&!sex))return{ok:false,msg:'Could not recognise enough identifiers. Check the name and at least one ID, DOB, age or sex field.'};
+  name=name.replace(/\s{2,}/g,' ').trim().replace(/(?:\.{3,}|…|[|;,])+$/u,'').trim();if(!name||(!id&&!dob&&!age&&!sex))return{ok:false,msg:'Could not recognise enough identifiers. Check the name and at least one ID, DOB, age or sex field.'};
   const lines=['Name: '+name];if(id)lines.push(idLabel+': '+id);if(dob)lines.push('DOB: '+dob);if(age)lines.push('Age: '+age);if(sex)lines.push('Sex: '+sex);lines.push('Weight: '+(weight?String(Number(weight)):'_')+' kg');return{ok:true,text:lines.join('\n')};
 }
 function vitalsParser(){openDialog('Vital signs parser',`<div class="tiny" style="margin-bottom:8px">Paste a HIS vital-sign block or compact line. Recognises T, HR/PR, RR, BP/MAP, SpO₂, explicit oxygen support, weight, height, pain, GCS and capillary glucose.</div><textarea id="vInput" class="area" placeholder="T 37.2 HR 118 RR 28 BP 96/54 SpO2 98% Weight 14.3 kg"></textarea><div class="preview" id="vPreview">Preview appears here.</div>`,[{label:'Cancel'},{label:'Insert',primary:true,close:false,fn:()=>{const r=parseVitals($('#vInput').value);if(r.ok){insertParsedVitals(r.text);closeDialog()}}}]);const update=()=>{const r=parseVitals($('#vInput').value);$('#vPreview').textContent=r.ok?r.text:r.msg};$('#vInput').oninput=update;$('#vInput').focus()}
@@ -726,7 +725,7 @@ function settingsDialog(){
 }
 function applyPrefs(){$('#editor').style.fontSize=`${Number(prefs.fontSize)||15}px`;$('#statusbar').classList.toggle('hidden',prefs.statusbar===false)}
 function shortcuts(){openDialog('Keyboard shortcuts',`<div class="preview" style="font-family:var(--ui)">Ctrl+N — New patient\nCtrl+Tab / Ctrl+Shift+Tab — Switch patient\nCtrl+Shift+S — Save Shift As\nCtrl+Enter — Copy note\nCtrl+Z — Undo\nCtrl+Y or Ctrl+Shift+Z — Redo\nF6 — Patient ID parser\nF7 — Vital signs parser\nF8 — Timestamp divider\nF9 or Ctrl+/ — Quick Insert\nF4 — Calculator / Clinical scoring\n/ — Quick Insert snippets\n> — Smart medication prompts</div>`,[{label:'Close'}])}
-function about(){openDialog('About NotePaeds',`<p style="font-size:12px;line-height:1.5;margin-top:0"><b>NotePaeds 9.3.5 — Notepad Shell</b><br>Offline multi-patient clinical scratchpad built around a Windows Notepad-style interface.</p><div class="warn">ICD-10 and medication suggestions are convenience aids, not prescribing or coding authorities. Verify them against the clinical record and current local protocols.</div>`,[{label:'Close'}])}
+function about(){openDialog('About NotePaeds',`<p style="font-size:12px;line-height:1.5;margin-top:0"><b>NotePaeds 9.3.6 — Notepad Shell</b><br>Offline multi-patient clinical scratchpad built around a Windows Notepad-style interface.</p><div class="warn">ICD-10 and medication suggestions are convenience aids, not prescribing or coding authorities. Verify them against the clinical record and current local protocols.</div>`,[{label:'Close'}])}
 async function alwaysOnTop(){if(window.__TAURI__?.core?.invoke){try{const enabled=await window.__TAURI__.core.invoke('toggle_always_on_top');toast(enabled?'Always on top enabled.':'Always on top disabled.');return}catch{return toast('Always-on-top could not be changed.')}}if(!('documentPictureInPicture' in window))return toast('Always-on-top requires the Tauri app or supported Chrome/Edge.');try{const pip=await window.documentPictureInPicture.requestWindow({width:560,height:420});state.pip=pip;pip.document.head.innerHTML=`<style>html,body{height:100%;margin:0;font-family:Segoe UI;background:#fff}body{display:flex;flex-direction:column}.bar{height:30px;display:flex;align-items:center;padding:0 8px;border-bottom:1px solid #ddd;background:#f3f3f3;font-size:11px}.bar button{margin-left:6px;border:1px solid #ccc;background:#fff;border-radius:3px;height:23px}.title{flex:1}.edit{flex:1;width:100%;resize:none;border:0;outline:0;padding:9px;font:14px Consolas;line-height:1.45;box-sizing:border-box}</style>`;pip.document.body.innerHTML='<div class="bar"><span class="title"></span><button id="ts">Timestamp</button><button id="copy">Copy</button><button id="new">New</button></div><textarea class="edit"></textarea>';state.pipEditor=pip.document.querySelector('.edit');const ed=state.pipEditor;ed.oninput=()=>{const p=active();p.text=ed.value;syncTitle(p);$('#editor').value=p.text;renderTabs();updateStatus();queueSave()};pip.document.querySelector('#ts').onclick=()=>{timestamp();syncPip()};pip.document.querySelector('#copy').onclick=copyNote;pip.document.querySelector('#new').onclick=()=>{addPatient();syncPip()};pip.addEventListener('pagehide',()=>{state.pip=null;state.pipEditor=null},{once:true});syncPip();ed.focus()}catch{toast('Always-on-top window could not be opened.')}}
 function syncPip(){if(!state.pip||state.pip.closed||!state.pipEditor)return;const p=active();state.pip.document.querySelector('.title').textContent=p.name+'.txt';if(state.pipEditor.value!==p.text)state.pipEditor.value=p.text}
 function slashUpdate(){slashClose()}
@@ -995,16 +994,16 @@ async function generationPanel(){
   let s=generationSessions.get(sourcePatient);
   if(!s){s={form:{...generationDemographics(active().text),kind:'Summary',language:'English',clinical:'',additional_prompt:''},draft:'',image:'',style:'Calm colours, simple illustrations and large clear text.',busy:false,started:0,stage:'',message:'',connected:false,reviewed:false,imageReviewed:false};generationSessions.set(sourcePatient,s)}
   const html=`<div class="generation-status" id="generationStatus" role="status" aria-live="polite"></div>
-  <details class="key-settings"><summary>API key settings</summary><div class="tiny">Uses the existing Windows OPENAI_API_KEY if available. A key entered here is encrypted by Windows and remembered for this account. It is not saved in notes, modules or HTML.</div><label for="generationKey">OpenAI API key</label><input id="generationKey" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key here — never into the clinical note"><div class="row"><button id="generationUseKey" class="btn">Save key securely</button><button id="generationTestKey" class="btn">Test connection</button></div><div id="generationKeyStatus" class="tiny" role="status"></div></details>
+  <details class="key-settings"><summary>API key settings</summary><div class="tiny">Uses a saved key or Windows GEMINI_API_KEY / GOOGLE_API_KEY / OPENAI_API_KEY if available. A key entered here is encrypted by Windows and remembered for this account. It is not saved in notes, modules or HTML.</div><label for="generationKey">Gemini or OpenAI API key</label><input id="generationKey" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key here — never into the clinical note"><div class="row"><button id="generationUseKey" class="btn">Save key securely</button><button id="generationTestKey" class="btn">Test connection</button></div><div id="generationKeyStatus" class="tiny" role="status"></div></details>
   <fieldset id="generationInputs" style="border:0;padding:0;margin:12px 0">
   <div class="timergrid"><div class="field"><label for="generationKind">Document</label><select id="generationKind" class="select"><option>Summary</option><option>Referral memo</option><option>Home advice leaflet</option></select></div><div class="field"><label for="generationLanguage">Language</label><select id="generationLanguage" class="select"><option>English</option><option>Bahasa Melayu</option></select></div></div>
   <div class="demographic-grid"><div class="field"><label for="generationAge">Age</label><input id="generationAge" class="input"></div><div class="field"><label for="generationGender">Gender</label><select id="generationGender" class="select"><option>Not specified</option><option>Girl</option><option>Boy</option><option>Female</option><option>Male</option></select></div><div class="field"><label for="generationWeight">Weight (kg)</label><input id="generationWeight" class="input" type="number" min="0" step="any"></div></div>
   <div class="field"><label for="generationClinical">De-identified clinical information</label><textarea id="generationClinical" class="area" maxlength="40000" placeholder="Relevant history, examination, results and plan. Exclude names, IDs, DOB, addresses and contact details."></textarea></div>
   <div class="field"><label for="generationPrompt">Additional instructions (optional)</label><textarea id="generationPrompt" class="area" maxlength="4000" style="min-height:75px" placeholder="e.g. Short referral memo; use headings; explain in simple Bahasa Melayu. Do not include identifiers."></textarea></div>
-  <label class="review-line"><input id="generationReviewed" type="checkbox"> I reviewed all fields and agree to send this de-identified information and instructions to OpenAI.</label></fieldset>
+  <label class="review-line"><input id="generationReviewed" type="checkbox"> I reviewed all fields and agree to send this de-identified information and instructions to the connected AI provider (Google Gemini or OpenAI).</label></fieldset>
   <button id="generationSend" class="btn primary">Generate text</button>
   <div class="field" style="margin-top:16px"><label for="generationResult">Text draft — review and edit before use</label><textarea id="generationResult" class="area" style="min-height:180px"></textarea></div>
-  <section id="leafletImageSection"><h3 style="font-size:14px">Discharge leaflet image</h3><div class="warn">Review the text above first (maximum 5,000 characters). Image generation is a separate billed API request and may take several minutes. Check every word, dose and warning in the finished image against your text before use.</div><div class="field"><label for="leafletStyle">Image appearance (optional; no identifiers)</label><input class="input" id="leafletStyle" maxlength="1000"></div><label class="review-line"><input type="checkbox" id="leafletReviewed"> I reviewed this text and agree to send it and the appearance instructions to OpenAI to generate a leaflet image.</label><button id="leafletGenerate" class="btn primary">Generate leaflet image</button><div id="leafletPreview" style="margin-top:12px"></div><button class="btn" id="leafletSave">Save PNG</button><button class="btn" id="leafletPrint">Print image</button></section>
+  <section id="leafletImageSection"><h3 style="font-size:14px">Discharge leaflet image</h3><div class="warn">Review the text above first (maximum 5,000 characters). Image generation is a separate billed API request and may take several minutes. Check every word, dose and warning in the finished image against your text before use.</div><div class="field"><label for="leafletStyle">Image appearance (optional; no identifiers)</label><input class="input" id="leafletStyle" maxlength="1000"></div><label class="review-line"><input type="checkbox" id="leafletReviewed"> I reviewed this text and agree to send it and the appearance instructions to the connected AI provider (Google Gemini or OpenAI) to generate a leaflet image.</label><button id="leafletGenerate" class="btn primary">Generate leaflet image</button><div id="leafletPreview" style="margin-top:12px"></div><button class="btn" id="leafletSave">Save PNG</button><button class="btn" id="leafletPrint">Print image</button></section>
   <div class="tiny" style="margin-top:12px">Drafts stay in memory for this app session. No automatic insertion or sending. Approved SCAN, asthma action plan and measles forms remain KIV.</div>`;
   openDialog('Generate',html,[{label:'Close'},{label:'Copy draft',close:false,fn:async()=>{if(!s.draft||s.busy)return;try{await navigator.clipboard.writeText(s.draft);toast('Draft copied.')}catch{toast('Select the draft and press Ctrl+C.')}}},{label:'Insert draft',close:false,fn:()=>{if(!s.draft||s.busy)return;if(active().id!==sourcePatient)return toast('Return to the original patient before inserting.');insertText(s.draft);closeDialog()}}]);
   const el=id=>$('#'+id),send=el('generationSend'),result=el('generationResult'),status=el('generationStatus'),keyStatus=el('generationKeyStatus');
@@ -1407,7 +1406,7 @@ function medDialog(reference,target=null,tooltipHost=false){
 }
 function fluidOrder(v){if(!v.fluid.trim())throw Error('Enter the fluid name.');for(const key of ['volume','rate','duration'])if(v[key]!==''&&(!(Number(v[key])>0)||!Number.isFinite(Number(v[key]))))throw Error('Volume, rate and duration must be positive or blank.');let rate=v.rate,duration=v.duration;if(v.calculate==='rate'){if(!v.volume||!duration)throw Error('Enter volume and duration.');rate=String(Number((Number(v.volume)/Number(duration)).toFixed(3)))}if(v.calculate==='duration'){if(!v.volume||!rate)throw Error('Enter volume and rate.');duration=String(Number((Number(v.volume)/Number(rate)).toFixed(3)))}return 'IV fluids: '+v.fluid.trim()+' '+(v.volume||'<volume>')+' mL'+(rate?' at '+rate+' mL/hour':'')+(duration?' over '+duration+' hours':'')+(v.purpose?' — '+v.purpose:'')+(v.instructions?'\n'+v.instructions:'')}
 function fluidDialog(m=null,target=null){const p=active(),t=target?.fluidInput||m?.fluidTemplate||{};const fields=[['fluid','Fluid',t.fluid||''],['volume','Volume (mL)',t.volume||''],['rate','Rate (mL/hour)',t.rate||''],['duration','Duration (hours)',t.duration||''],['purpose','Purpose',t.purpose||''],['instructions','Instructions',t.instructions||'']];openDialog('IV fluids',`<div class="timergrid">${fields.map(([id,l,v])=>`<div class="field"><label for="fluid-${id}">${l}</label><input id="fluid-${id}" class="input" value="${esc(v)}" ${['volume','rate','duration'].includes(id)?'type="number" min="0" step="any"':'maxlength="500"'}></div>`).join('')}</div><div class="field"><label for="fluid-calculate">Optional calculation</label><select id="fluid-calculate" class="select"><option value="">Use entered values</option><option value="rate">Calculate rate from volume ÷ hours</option><option value="duration">Calculate hours from volume ÷ rate</option></select></div><div class="preview" id="fluid-preview"></div>${saveChoiceMarkup()}<div class="tiny">Saved templates keep volume, rate and duration blank for the next patient.</div>`,[{label:'Cancel'},{label:'Apply fluids',primary:true,close:false,fn:async()=>{const b=$$('#dialogFoot .btn')[1];try{if(active().id!==p.id)throw Error('Return to the original patient.');const v=read(),text=fluidOrder(v),choice=$('#regimenSave').value;b.disabled=true;const entry={id:m?.id,name:$('#regimenName').value.trim()||v.fluid,title:$('#regimenName').value.trim()||v.fluid,route:'IV',orderPrefix:'IV',category:'IV fluids',text:fluidOrder({...v,volume:'',rate:'',duration:'',calculate:''}),fluidTemplate:{fluid:v.fluid,purpose:v.purpose,instructions:v.instructions}};const savedId=await persistRegimen(m,entry,choice);applyRegimenText(meds.find(x=>x.id===savedId)||m,target,text,v,true);closeDialog();toast('IV fluids applied'+(choice==='patient'?' to this patient only.':' and template saved.'))}catch(e){toast(String(e))}finally{b.disabled=false}}}]);$('#regimenName').value=m?.title||'';if(!m)$('#regimenSave option[value="update"]').disabled=true;const read=()=>Object.fromEntries([...fields.map(([id])=>[id,$('#fluid-'+id).value]),['calculate',$('#fluid-calculate').value]]);const preview=()=>{try{$('#fluid-preview').textContent=fluidOrder(read())}catch(e){$('#fluid-preview').textContent=e.message}};fields.forEach(([id])=>$('#fluid-'+id).oninput=preview);$('#fluid-calculate').onchange=preview;preview()}
-async function apiSettings(){const invoke=window.__TAURI__?.core?.invoke;openDialog('AI connection',`<div id="keySummary" class="preview">Checking saved key…</div><div class="field"><label for="savedApiKey">New API key</label><input id="savedApiKey" type="password" class="input" autocomplete="off" placeholder="Paste once; stored securely for this Windows account"></div><div class="row"><button id="saveApiKey" class="btn primary">Save / change key</button><button id="testApiKey" class="btn">Test connection</button><button id="removeApiKey" class="btn">Remove key</button></div>`,[{label:'Close'}]);const status=$('#keySummary');if(!invoke){status.textContent='Secure storage is available in the Windows app.';return}const refresh=async()=>{status.textContent=await invoke('api_key_summary')};const run=async fn=>{try{await fn()}catch(e){status.textContent=String(e)}};$('#saveApiKey').onclick=()=>run(async()=>{const key=$('#savedApiKey').value;$('#savedApiKey').value='';await invoke('set_session_api_key',{key});for(const s of generationSessions.values())s.connected=true;refreshGeneration();await refresh()});$('#testApiKey').onclick=()=>run(async()=>{status.textContent='Testing…';await invoke('verify_api_key');status.textContent='Connection verified.'});$('#removeApiKey').onclick=()=>run(async()=>{await invoke('remove_api_key');for(const s of generationSessions.values())s.connected=false;refreshGeneration();await refresh()});await run(refresh)}
+async function apiSettings(){const invoke=window.__TAURI__?.core?.invoke;openDialog('AI connection',`<div id="keySummary" class="preview">Checking saved key…</div><div class="field"><p class="tiny">For Google Gemini, create a key in Google AI Studio using your personal Google account. Save it here once on this Windows account. Your key is never included in GitHub releases or shift exports.</p><label for="savedApiKey">Gemini or OpenAI API key</label><input id="savedApiKey" type="password" class="input" autocomplete="off" placeholder="Paste once; stored securely for this Windows account"></div><div class="row"><button id="saveApiKey" class="btn primary">Save / change key</button><button id="testApiKey" class="btn">Test connection</button><button id="removeApiKey" class="btn">Remove key</button></div>`,[{label:'Close'}]);const status=$('#keySummary');if(!invoke){status.textContent='Secure storage is available in the Windows app.';return}const refresh=async()=>{status.textContent=await invoke('api_key_summary')};const run=async fn=>{try{await fn()}catch(e){status.textContent=String(e)}};$('#saveApiKey').onclick=()=>run(async()=>{const key=$('#savedApiKey').value;$('#savedApiKey').value='';await invoke('set_session_api_key',{key});for(const s of generationSessions.values())s.connected=true;refreshGeneration();await refresh()});$('#testApiKey').onclick=()=>run(async()=>{status.textContent='Testing…';await invoke('verify_api_key');status.textContent='Connection verified.'});$('#removeApiKey').onclick=()=>run(async()=>{await invoke('remove_api_key');for(const s of generationSessions.values())s.connected=false;refreshGeneration();await refresh()});await run(refresh)}
 async function appUpdates(){closeMenus();const invoke=window.__TAURI__?.core?.invoke;if(!invoke)return toast('Full app updates require the Windows portable app.');toast('Checking app updates…');try{const info=await invoke('check_app_update');openDialog('NotePaeds updates',`<div class="preview">${esc(info.available?'Version '+info.version+' available':'You have the latest published app version.')}\n${esc(info.notes||'')}</div><div id="appUpdateStatus" role="status"></div><div class="tiny">The program update preserves your drafts, saved key and custom modules. Modules are reviewed separately.</div>`,[{label:'Later'},{label:'Check modules',close:false,fn:()=>checkModuleUpdates(false)},...(info.available?[{label:'Download update',primary:true,close:false,fn:async()=>{const b=$$('#dialogFoot .btn').at(-1),status=$('#appUpdateStatus');b.disabled=true;try{status.textContent='Downloading and verifying release…';toast(status.textContent);const path=await invoke('download_app_update');status.textContent='Verified download ready. Save your work, then restart to apply. Recovery copy: NotePaeds.previous.exe. Download: '+path;b.disabled=false;b.textContent='Save and restart to update';b.onclick=async()=>{saveShift();if($('#statusSave').classList.contains('failed'))return toast('Autosave failed. Export the shift before updating.');b.disabled=true;try{await invoke('apply_app_update')}catch(e){status.textContent=String(e);b.disabled=false}}}catch(e){status.textContent=String(e);toast('Update failed: '+String(e));b.disabled=false}}}]:[])]);toast('Update check complete.')}catch(e){toast('Update check failed: '+String(e))}}
 function shortcuts(){openDialog('Keyboard shortcuts','<div class="preview">Ctrl+Space — Spotlight search\nF2 — Snippets\nF3 — Medications / IV fluids\nF4 — Scoring\nF6 — Patient ID parser\nF7 — Vitals parser\nF8 — Timestamp\nAlt+Enter — Edit medication at cursor\nCtrl+N — New patient\nCtrl+Tab / Ctrl+Shift+Tab — Switch patient\nCtrl+Shift+S — Save Shift As\nEsc — Close panel\n\n>, / and # always remain text.</div>',[{label:'Close'}])}
 document.addEventListener('keydown',e=>{if(e.isComposing)return;const key=e.key;if((e.ctrlKey&&e.code==='Space')||['F2','F3','F4'].includes(key)){e.preventDefault();e.stopImmediatePropagation();spotlight(key==='F2'?'snippet':key==='F3'?'med':key==='F4'?'score':'all')}else if(key==='Escape'){closeDialog();hideTooltip(true)}},true);
@@ -1527,13 +1526,53 @@ function openRegimenInline(m,target,fluid=false,choice='patient'){
 medDialog=function(reference,target=null){const m=meds.find(x=>x.id===reference||x.name===reference);if(m||target)openRegimenInline(m,target,!!(target?.fluidInput||m?.fluidTemplate))};
 fluidDialog=function(m=null,target=null){openRegimenInline(m,target,true)};
 insertFastMedication=function(m,start=null,end=null){openRegimenInline(m,start===null?null:inlineTarget(start,end),!!m.fluidTemplate)};
+function patientPlaceholderEntries(patient){
+  const fields=[
+    ['id','Patient ID'],['vs','Vital signs'],['pw','Presenting complaints'],['under','Underlying conditions'],
+    ['dx','Impression'],['plan','Plan'],['ref','Referred from'],['otherwise','Otherwise'],['oe','Examination'],['location','Bed / QMS']
+  ];
+  const headings={'patient id':'id','vitals':'vs','vital signs':'vs','p/w':'pw','underlying':'under','u/l':'under','imp':'dx','revised imp':'dx','diagnosis':'dx','impression':'dx','plan':'plan','referred from':'ref','otherwise':'otherwise','o/e':'oe'};
+  const sections={};let current=null,lines=[];
+  function finishSection(){
+    if(current&&lines.some(line=>line.replace(/^\s*(?:\d+[.)]|[-*])?\s*$/,'').trim()))sections[current]=lines;
+    current=null;lines=[];
+  }
+  for(const line of patient.text.split(/\r?\n/)){
+    if(/^\s*(?:_{3,}|==)/.test(line)){finishSection();continue}
+    const heading=line.match(/^\s*([a-z][a-z /]+?)\s*[:,]\s*-?\s*(.*)$/i);
+    let content=line;
+    if(heading){
+      const key=headings[heading[1].trim().toLowerCase()];
+      const vital=current==='vs'&&/^(t|temp|hr|rr|bp|spo2|weight|pain|pain score|height|gcs)$/i.test(heading[1].trim());
+      if(!vital&&(key || !(current==='oe'&&/^(lungs|cvs|pa|ent|general|perfusion|hydration)$/i.test(heading[1].trim())))){
+        finishSection();
+        current=key||null;
+
+        content=heading[2];
+      }
+    }
+    if(current){
+      const end=content.indexOf(String.fromCharCode(96));
+      if(!/^\s*(?:<<|<insert )/i.test(content))lines.push(end<0?content:content.slice(0,end));
+      if(end>=0)finishSection();
+    }
+  }
+  finishSection();
+  const identifiers=patient.text.split(/\r?\n/).filter(line=>/^\s*(?:name|mrn|rn|wch|ic|dob|age|sex|weight)\s*:/i.test(line));
+  return fields.map(([id,title])=>{
+    let value=(sections[id]||[]).join('\n').trim();
+    if(id==='id'){const recorded=new Map();for(const line of [...identifiers,...(sections.id||[])]){const match=line.match(/^\s*(name|wch|dob|age|sex|weight|mrn|rn|ic)\s*:\s*(.+)$/i);if(match)recorded.set(match[1].toLowerCase(),line.trim())}value=['name','wch','dob','age','sex','weight','mrn','rn','ic'].map(key=>recorded.get(key)).filter(Boolean).join('\n')}
+    if(id==='location')value=locationLabel(patient);
+    return {title,searchText:id,desc:value?value.slice(0,90):'No value in this note',text:value,inlineKind:'patientField'};
+  });
+}
 function showInlineCommands(){
-  if(inlineComposing||inlineSession)return;const caret=inlineEditor.selectionStart;if(caret!==inlineEditor.selectionEnd)return closeInline();const before=inlineEditor.value.slice(0,caret),match=before.match(/(?:^|\s)(\/\/|;;|##)([^\n]*?)$/);if(!match)return closeInline();
-  const trigger=match[1],query=match[2].toLowerCase(),start=caret-query.length-2;let entries=trigger==='//'?allSnips().map(x=>({...x,inlineKind:'snippet'})):trigger===';;'?[{id:'__fluid__',title:'IV fluids',inlineKind:'fluid'},...meds.map(x=>({...x,inlineKind:'med'}))]:calculators.map(x=>({...x,inlineKind:'score'}));
+  if(inlineComposing||inlineSession)return;const caret=inlineEditor.selectionStart;if(caret!==inlineEditor.selectionEnd)return closeInline();const before=inlineEditor.value.slice(0,caret),match=before.match(/(?:^|\s)(\/\/|;;|##|<<)([^\n]*?)$/);if(!match)return closeInline();
+  const trigger=match[1],query=match[2].toLowerCase(),start=caret-query.length-2;let entries=trigger==='<<'?patientPlaceholderEntries(active()):trigger==='//'?allSnips().map(x=>({...x,inlineKind:'snippet'})):trigger===';;'?[{id:'__fluid__',title:'IV fluids',inlineKind:'fluid'},...meds.map(x=>({...x,inlineKind:'med'}))]:calculators.map(x=>({...x,inlineKind:'score'}));
   entries=entries.filter(x=>[x.title,x.name,x.desc,x.searchText].join(' ').toLowerCase().includes(query.trim())).slice(0,40);inlineList={entries,index:0,target:inlineTarget(start,caret)};drawInlineCommands();
 }
-function drawInlineCommands(){const list=inlineList;if(!list)return;inlinePanel.style.width='390px';inlinePanel.innerHTML='<h3>'+({'//':'Snippets',';;':'Medications / IV fluids','##':'Scoring'}[list.target.text.slice(0,2)])+'</h3>'+list.entries.map((x,i)=>`<button class="inline-option" role="option" aria-selected="${i===list.index}" data-inline-index="${i}">${esc(x.title||x.name)}<small>${esc(x.desc||x.dose||'')}</small></button>`).join('')+(list.entries.length?'':'<p>No matching items</p>')+'<div class="inline-hint">↑ ↓ choose · Enter open · Esc keep text</div>';inlinePanel.onkeydown=null;inlinePanel.querySelectorAll('[data-inline-index]').forEach(b=>b.onclick=()=>selectInlineCommand(Number(b.dataset.inlineIndex)));positionInline(list.target.start);inlinePanel.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
-function selectInlineCommand(index){const list=inlineList,item=list?.entries[index];if(!item)return;const t=list.target;closeInline();if(!validInlineTarget(t))return toast('The note changed. Type the command again.');if(item.inlineKind==='snippet'){replaceInline(t,item.text);return}if(item.inlineKind==='fluid'||item.inlineKind==='med'){openRegimenInline(item.inlineKind==='fluid'?null:item,t,item.inlineKind==='fluid'||!!item.fluidTemplate);return}
+function drawInlineCommands(){const list=inlineList;if(!list)return;inlinePanel.style.width='390px';inlinePanel.innerHTML='<h3>'+({'<<':'This patient’s note','//':'Snippets',';;':'Medications / IV fluids','##':'Scoring'}[list.target.text.slice(0,2)])+'</h3>'+list.entries.map((x,i)=>`<button class="inline-option" role="option" aria-selected="${i===list.index}" data-inline-index="${i}">${esc(x.title||x.name)}<small>${esc(x.desc||x.dose||'')}</small></button>`).join('')+(list.entries.length?'':'<p>No matching items</p>')+'<div class="inline-hint">↑ ↓ choose · Enter open · Esc keep text</div>';inlinePanel.onkeydown=null;inlinePanel.querySelectorAll('[data-inline-index]').forEach(b=>b.onclick=()=>selectInlineCommand(Number(b.dataset.inlineIndex)));positionInline(list.target.start);inlinePanel.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
+function selectInlineCommand(index){const list=inlineList,item=list?.entries[index];if(!item)return;const t=list.target;closeInline();if(!validInlineTarget(t))return toast('The note changed. Type the command again.');if(item.inlineKind==='patientField'){if(!item.text)return toast('No value recorded in this patient note.');replaceInline(t,item.text);return}if(item.inlineKind==='snippet'){replaceInline(t,item.text);return}if(item.inlineKind==='fluid'||item.inlineKind==='med'){openRegimenInline(item.inlineKind==='fluid'?null:item,t,item.inlineKind==='fluid'||!!item.fluidTemplate);return}
   if(item.kind==='arithmetic')basicCalculator();else if(item.kind==='score')scoreCalculator(item.id);else if(item.kind==='risk-rule')riskRuleCalculator(item.id);else if(item.kind==='resus')resusCalculator(item.id);else formulaCalculator(item.id);inlineScoreTarget=t;
 }
 const baseInsertText921=insertText;insertText=function(text){if(inlineScoreTarget){const t=inlineScoreTarget;replaceInline(t,text);inlineScoreTarget=null;return}baseInsertText921(text)};
@@ -1652,6 +1691,7 @@ function installFluidControls(v){
   control('mode').addEventListener('input',()=>{for(const key of ['volume','rate','duration','calculate'])control(key).value='';control('durationUnit').value=control('mode').value==='bolus'?'minutes':'hours';refresh()});control('weight').addEventListener('input',refresh);control('durationUnit').addEventListener('input',refresh);control('maintenanceFraction').addEventListener('input',()=>{const purpose=control('purpose');if(/^(full|half|2\/3)\s+maint\w*$/i.test(purpose.value.trim()))purpose.value='';refresh()});refresh();
 }
 
+const passoverReviewTemplate="== REVIEW ==\n\n<<id\n\nISSUE:\n1. \nP/W -\nO/E -\nIx -\n\nGiven,\n\n\nProgress,\nSaturating under RA\n\nO/E: Alert, active and pink.\nWell perfused, CRT <2 sec.\nNot tachypnoea or recession.\n\nLungs: Equal air entry bilaterally.\nHeart sounds normal, no murmur.\nAbdomen soft, non-distended and non-tender.\nNo focal neurological deficit noted.\n\nIX:\n\nREVISED IMP:\n\nPLAN:\nIX -\n\n(A+B)\n\n(C)\nhydration\n\nMeds\n\n(D) Deterioration/Disposition";
 // Zone starters expand only on Enter so ==y and ==yt can coexist.
 const yellowBeds=['Bed 1','EYZ 1','Bed 2','Bed 3','EYZ 2','Bed 4','ISL 1','ISL 2','ISL 3','ISL 4','Cor 1','Cor 2','Cor 3','Cor 4','Bed 5','EYZ 3','Bed 6','Bed 7','EYZ 4','Bed 8'];
 // Positions are percentages of the user's floor sketch; the walls are decorative.
@@ -1684,7 +1724,16 @@ inlineEditor.addEventListener('keydown',e=>{
 },true);
 inlineEditor.addEventListener('keydown',e=>{
   if(e.isComposing||e.key!=='Enter'||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey||inlineEditor.selectionStart!==inlineEditor.selectionEnd)return;
-  const at=inlineEditor.selectionStart,match=inlineEditor.value.slice(0,at).match(/(?:^|\s)(==(?:yt|gt|rt|y|g))$/i);if(!match)return;
+  const at=inlineEditor.selectionStart,match=inlineEditor.value.slice(0,at).match(/(?:^|\s)(==(?:yt|gt|rt|review|y|g))$/i);if(!match)return;
+  if(match[1].toLowerCase()==='==review'){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const target=inlineTarget(at-match[1].length,at);
+    closeInline();
+    replaceInline(target,passoverReviewTemplate);
+    toast('Passover review inserted. Review the prefilled findings.');
+    return;
+  }
   const code=match[1].slice(2).toLowerCase(),zone={y:'yellow',g:'green',r:'red'}[code[0]],trauma=code.endsWith('t'),items=allSnips();
   const snippet=items.find(s=>s.id===(trauma?'trauma':zone+'_clerking'))||(!trauma?items.find(s=>s.id==='ed_clerking'):null);
   e.preventDefault();e.stopImmediatePropagation();if(!snippet)return toast('Clerking template unavailable. Check the snippets module.');
@@ -1712,13 +1761,13 @@ function showCodingResults(rows,message=''){
 }
 function currentCodingRows(){const p=active();return icdResults?.patientId===p.id&&icdResults.snapshot===p.text?icdResults.rows:offlineCoding(p.text)}
 const baseStatus93=updateStatus;
-updateStatus=function(){baseStatus93();const box=$('#statusIcd'),rows=currentCodingRows();box.title='WHO ICD-10 2019 · Click a code to copy; open the list for descriptions and certainty.';box.innerHTML=rows.length?rows.slice(0,2).map(icdCodeMarkup).join(' ')+' <button id="moreIcdCodes" class="icd-copy" title="View diagnosis descriptions and certainty">'+(rows.length>2?'+'+(rows.length-2):'Details')+'</button>':'ICD-10: no match';bindIcdCopies(box);if($('#moreIcdCodes'))$('#moreIcdCodes').onclick=()=>showCodingResults(rows)};
+updateStatus=function(){baseStatus93();const box=$('#statusIcd'),rows=currentCodingRows();box.title='WHO ICD-10 2019 · Click a code to copy; open the list for descriptions and certainty.';box.innerHTML=rows.length?rows.slice(0,2).map(icdCodeMarkup).join(' ')+' <button id="moreIcdCodes" class="icd-copy" title="View diagnosis descriptions and certainty">'+(rows.length>2?'+'+(rows.length-2):'Details')+'</button>':diagnosisText(active().text)?'Dx recorded · no offline ICD-10 match':'ICD-10: no match';if(!rows.length&&diagnosisText(active().text))box.title=diagnosisText(active().text);bindIcdCopies(box);if($('#moreIcdCodes'))$('#moreIcdCodes').onclick=()=>showCodingResults(rows)};
 function invalidateCoding(){if(icdResults&&(icdResults.patientId!==active().id||icdResults.snapshot!==active().text))icdResults=null;if(icdRequest&&(icdRequest.patientId!==active().id||icdRequest.snapshot!==active().text)){icdRequest.stale=true;if($('#codingFeedback'))$('#codingFeedback').textContent='Patient or note changed. Reopen the search; pending results will be discarded.'}}
 const baseRender93=render;render=function(focus=false){invalidateCoding();baseRender93(focus)};inlineEditor.addEventListener('input',()=>{invalidateCoding();updateStatus()});
 function checkedCodingResponse(raw){let data;try{data=typeof raw==='string'?JSON.parse(raw):raw}catch{throw Error('AI returned an unreadable result. Retry the search.')}if(!data||data.edition!=='WHO ICD-10 2019'||!Array.isArray(data.candidates)||data.candidates.length>5)throw Error('AI returned an unsupported edition or invalid result. Retry.');return {message:String(data.message||''),rows:data.candidates.map(c=>{if(typeof c.diagnosis!=='string'||typeof c.reason!=='string'||typeof c.proposed!=='boolean'||typeof c.certainty!=='string'||!(c.code===null||typeof c.code==='string'))throw Error('AI result is incomplete. Retry.');return {...c,source:'AI',description:icdIndex.get(c.code)?.description||c.diagnosis}})};}
 aiIcdPanel=function(){
   const p=active(),snapshot=p.text;toast('ICD-10 search opened. Review the text, then Search.');
-  openDialog('AI ICD-10 search',`<p class="tiny">${esc(icdReference.edition)}. Review the text below and remove identifiers. AI can propose possible diagnoses from clinical findings; review is required.</p><label for="aiIcdInput">Diagnosis or de-identified clinical findings</label><textarea id="aiIcdInput" class="area" maxlength="12000"></textarea><label><input id="aiIcdConsent" type="checkbox"> I reviewed this text and agree to send it to OpenAI</label><div id="codingFeedback" class="preview" role="status">Ready. Review the text and click Search.</div><button id="codingKeySettings" class="btn">AI connection settings</button><div id="codingRows"></div>`,[{label:'Close'},{label:'Search ICD-10',primary:true,close:false}]);
+  openDialog('AI ICD-10 search',`<p class="tiny">${esc(icdReference.edition)}. Review the text below and remove identifiers. AI can propose possible diagnoses from clinical findings; review is required.</p><label for="aiIcdInput">Diagnosis or de-identified clinical findings</label><textarea id="aiIcdInput" class="area" maxlength="12000"></textarea><label><input id="aiIcdConsent" type="checkbox"> I reviewed this text and agree to send it to the connected AI provider (Google Gemini or OpenAI)</label><div id="codingFeedback" class="preview" role="status">Ready. Review the text and click Search.</div><button id="codingKeySettings" class="btn">AI connection settings</button><div id="codingRows"></div>`,[{label:'Close'},{label:'Search ICD-10',primary:true,close:false}]);
   const input=$('#aiIcdInput'),feedback=$('#codingFeedback'),button=$$('#dialogFoot .btn')[1],rows=$('#codingRows'),consent=$('#aiIcdConsent');input.value=diagnosisText(snapshot);if(!input.value)feedback.textContent='No explicit diagnosis found. Enter de-identified findings to ask AI for possible diagnoses.';
   $('#codingKeySettings').onclick=apiSettings;
   button.onclick=async()=>{
@@ -1842,12 +1891,12 @@ const bloodFields=[
  ['LFT','alt','ALT',String.raw`ALT|SGPT|Alanine[ \t]+(?:Aminotransferase|Transaminase)`],
  ['LFT','ast','AST',String.raw`AST|SGOT|Aspartate[ \t]+(?:Aminotransferase|Transaminase)`],
  ['LFT','alp','ALP',String.raw`ALP|Alkaline[ \t]+Phosphatase`],['LFT','ggt','GGT',String.raw`GGT|Gamma[ \t-]+(?:Glutamyl[ \t]+Transferase|GT)`],
- ['LFT','tbili','T.Bili',String.raw`Total[ \t]+Bilirubin|T\.?[ \t]*Bili(?:rubin)?|TBIL|Bilirubin`],
+ ['LFT','tbili','T.Bili',String.raw`Total[ \t]+Bili(?:rubin)?|T\.?[ \t]*Bili(?:rubin)?|TBIL|Bilirubin`],
  ['LFT','dbili','D.Bili',String.raw`Direct[ \t]+Bilirubin|Conjugated[ \t]+Bilirubin|D\.?[ \t]*Bili(?:rubin)?|DBIL`],
- ['LFT','alb','Alb',String.raw`Albumin|Alb`],['LFT','tp','TP',String.raw`Total[ \t]+Protein|T\.?[ \t]*Protein|TP`],
+ ['LFT','alb','Alb',String.raw`Albumin|Alb`],['LFT','tp','TP',String.raw`Protein,[ \t]*Total|Total[ \t]+Protein|T\.?[ \t]*Protein|TP`],
  ['CRP','crp','CRP',String.raw`C[ \t-]*Reactive[ \t]+Protein|CRP`],
  ['Minerals','ca','Ca',String.raw`Total[ \t]+Calcium|Calcium|Ca(?:\+\+)?`],
- ['Minerals','cca','Adj.Ca',String.raw`(?:Corrected|Adjusted)[ \t]+(?:Calcium|Ca)|(?:cCa|Adj\.?[ \t]*Ca)`],
+ ['Minerals','cca','Cor.Ca',String.raw`(?:Corrected|Adjusted)[ \t]+(?:Calcium|Ca)|(?:Cor\.?[ \t]*Ca|cCa|Adj\.?[ \t]*Ca)`],
  ['Minerals','ica','iCa',String.raw`Ionis?ed[ \t]+Calcium|Ionized[ \t]+Calcium|iCa`],
  ['Minerals','mg','Mg',String.raw`Magnesium|Mg`],['Minerals','po4','PO4',String.raw`Inorganic[ \t]+(?:Phosphate|Phosphorus)|Phosphate|Phosphorus|PO4|PO₄`],
  ['Cardiac','tropi','TropI',String.raw`(?:hs[ \t-]*)?(?:Troponin[ \t-]*I|Trop[ \t-]*I|TnI)`],
@@ -1865,8 +1914,52 @@ const bloodFields=[
 ].map(([panel,id,label,alias])=>({panel,id,label,alias}));
 const bloodUnitPattern=String.raw`(?:mL\s*\/\s*min\s*\/\s*1\.73\s*m(?:2|²)|(?:[x×]\s*)?10(?:\^|\*|\*\*)?(?:9|12)\s*\/\s*L|(?:mmol|µmol|μmol|umol|pmol|nmol|mEq|mg|ng|pg|µg|μg|ug|mcg|g|mIU|µIU|μIU|uIU|IU|mU|U)\s*\/\s*(?:dL|mL|L|mol)|mmHg|kPa|mm\s*\/\s*h(?:r)?|seconds?|secs?|s|fL|pg|%)`;
 function bloodNumber(value){if(!/\d/.test(value))return value.replace(/[ \t]+/g,' ');return value.replace(/(\.\d*?[1-9])0+(?=[eE]|$)|\.0+(?=[eE]|$)/,'$1').replace(/[ \t]+/g,'')}
+function normaliseBloodLayout(raw,warnings){
+ const lines=String(raw||'').replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').replace(/\*\*|__/g,'').split('\n');
+ const output=[];
+ const testLabel=new RegExp('^(?:'+bloodFields.map(field=>field.alias).join('|')+')$','i');
+ const scalar=/^(?:[<>≤≥]=?\s*)?[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+ let table=null;
+ for(const line of lines){
+  if(!line.trim()){output.push("");continue}
+  const separator=line.includes('\t')?'\t':line.includes('|')?'|':line.includes(',')?',':null;
+  const cells=separator?line.trimEnd().replace(/^\s*\||\|\s*$/g,'').split(separator).map(cell=>cell.trim()):[];
+  const label=cells.findIndex(cell=>/^(?:test(?: name)?|analyte|investigation|parameter|component|examination)$/i.test(cell));
+  const results=cells.map((cell,i)=>/^(?:result|value|test result|observed value|reported value)$/i.test(cell)?i:-1).filter(i=>i>=0);
+  if(label>=0&&results.length){
+   if(results.length>1)warnings.push("Multiple result columns. Review the intended sample.");
+   table={separator,label,result:results[0],width:cells.length,ambiguous:results.length!==1,
+    unit:cells.findIndex(cell=>/^units?$/i.test(cell))};
+   continue;
+  }
+  if(cells.length>1&&cells.every(cell=>testLabel.test(cell))){table={separator,labels:cells};continue}
+  if(table&&separator===table.separator){
+   if(table.labels){
+    if(cells.length===table.labels.length&&cells.every(cell=>!cell||scalar.test(cell))){
+     cells.forEach((cell,i)=>{if(cell)output.push(table.labels[i]+' '+cell)});
+    }else warnings.push('Review the values below the test names.');
+    table=null;continue;
+   }
+   if(!table.ambiguous&&cells.length===table.width&&cells[table.label]&&cells[table.result]){
+    output.push([cells[table.label],cells[table.result],cells[table.unit]].filter(Boolean).join(' '));
+   }
+   continue;
+  }
+  table=null;
+  if(cells.length===2&&scalar.test(cells[0])&&testLabel.test(cells[1])){output.push(cells[1]+" "+cells[0]);continue}
+  output.push(line.replace(/Protein,\s*Total/gi, "Total Protein").replace(/,\s*(?=[A-Za-z])/g,'; ').replace(/(\w)\s+[-–]\s+(?=[<>≤≥+\d])/g,'$1: '));
+ }
+ const label=new RegExp('^(?:'+bloodFields.map(field=>field.alias).join('|')+')$','i');
+ for(let i=0;i+1<output.length;i++){
+  if(label.test(output[i].trim()) && /^\s*[<>≤≥+\-\d.]/.test(output[i+1]) && /\d[ \t]*(?:[a-zµμ%×]|x[ \t]*10)/i.test(output[i+1])){
+   output[i]+=' '+output[i+1].trim();
+   output[i+1]='';
+  }
+ }
+ return output.join('\n');
+}
 function parseBloodInvestigations(raw){
- const source=String(raw||'').replace(/\*\*|__/g,'').replace(/\r/g,'');const candidates=[];
+ const warnings=[];const source=normaliseBloodLayout(raw,warnings);const candidates=[];
  for(const field of bloodFields){
   const pattern=new RegExp(String.raw`(^|[\s|;/])(?<label>${field.alias})(?![A-Za-z0-9])[ \t]*(?:[([](?<preunit>${bloodUnitPattern})[)\]][ \t]*)?(?:[:=|][ \t]*)?(?:(?<bareunit>${bloodUnitPattern})[ \t]*(?:[|:][ \t]*)?)?(?:(?:Critical[ \t]+)?(?:High|Low|H|L)[ \t]+)?(?<value>(?:[<>≤≥]=?[ \t]*)?[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?|Not[ \t]+Detected|Non[ \t-]*Reactive|Negative|Positive|Reactive|Detected|Pending|Haemolysed|Hemolyzed)(?![A-Za-z\d.,]|[ \t]*[-–—~][ \t]*\d)(?:[ \t]*(?:\|[ \t]*)?(?<postunit>${bloodUnitPattern})(?![A-Za-z]))?`,'gimu');
   for(const match of source.matchAll(pattern)){
@@ -1875,15 +1968,24 @@ function parseBloodInvestigations(raw){
    if(/^hs[ \t-]*$/i.test(source.slice(Math.max(0,labelStart-3),labelStart))&&!/^hs/i.test(match.groups.label))continue;
    const unit=(match.groups.postunit||match.groups.preunit||match.groups.bareunit||'').trim();let label=field.label;
    if(/^hs/i.test(match.groups.label)&&/^Trop/.test(label))label='hs-'+label;
-   candidates.push({field,label,labelStart,labelEnd,value:bloodNumber(match.groups.value),unit});
+   const flag=field.panel==='Other'&&/^[ \t]+(L|H)\b/i.exec(source.slice(match.index+match[0].length));
+   candidates.push({field,flag:flag&&flag[1].toUpperCase(),label,labelStart,labelEnd,value:bloodNumber(match.groups.value),unit});
   }
  }
  candidates.sort((a,b)=>(b.labelEnd-b.labelStart)-(a.labelEnd-a.labelStart)||a.labelStart-b.labelStart);
  const accepted=[];for(const candidate of candidates)if(!accepted.some(other=>candidate.labelStart<other.labelEnd&&candidate.labelEnd>other.labelStart))accepted.push(candidate);
- const values={},warnings=[],items=[];
+ const values={},items=[];
  for(const field of bloodFields){const readings=accepted.filter(x=>x.field.id===field.id);const unique=[...new Map(readings.map(x=>[[x.label,x.value,x.unit.toLowerCase().replace(/\s/g,'')].join('|'),x])).values()];if(unique.length>1){warnings.push('Multiple '+field.label+' results: '+unique.map(x=>x.value+(x.unit?' '+x.unit:'')).join('; ')+'. Not inserted automatically; choose the intended result in the preview.');continue}if(unique.length){const item=unique[0];values[field.id]=item.value;items.push(item)}}
- const format=item=>item.label+' '+item.value+(/^FBC/.test(item.field.panel)||!item.unit?'':' '+item.unit);
- const byPanel=panel=>items.filter(item=>item.field.panel===panel).map(format);
+ function format(item){
+  return item.label+' '+item.value+(item.flag?' '+item.flag:'');
+ }
+ function displayPanel(item){
+  if(item.field.id!=='hco3')return item.field.panel;
+  const headings=source.slice(0,item.labelStart).match(/\b(?:VBG|ABG|RP|LFT|FBC)\b/gi);
+  return headings&&/^(VBG|ABG)$/i.test(headings.at(-1))?'Gas':'RP';
+ }
+ const byPanel=panel=>items.filter(item=>displayPanel(item)===panel)
+  .sort((a,b)=>Number(a.field.id==='hco3')-Number(b.field.id==='hco3')).map(format);
  const lines=[],fbc=byPanel('FBC'),fbc2=byPanel('FBC2');if(fbc.length)lines.push('FBC : '+fbc.join(' / '));else if(fbc2.length)lines.push('FBC :');if(fbc2.length)lines.push(fbc2.join(' / '));
  for(const panel of ['RP','LFT','CRP','Minerals','Cardiac','Coag','TFT','Lipids','Gas','Other']){const found=byPanel(panel);if(!found.length)continue;if(['CRP','Minerals','Cardiac','Other'].includes(panel))lines.push(found.join(' / '));else{let label=panel;if(panel==='Gas')label=/\bVBG\b/i.test(source)&&!/\bABG\b/i.test(source)?'VBG':/\bABG\b/i.test(source)&&!/\bVBG\b/i.test(source)?'ABG':'Blood gas';lines.push(label+' : '+found.join(' / '))}}
  return {values,items,warnings,text:lines.join('\n')};
@@ -1892,7 +1994,7 @@ function parseBloodInvestigations(raw){
 // BLOOD_PARSER_UI
 fbcParser=function(){
  if($('#fbcInput')&&$('#dialog').classList.contains('show')){$('#fbcInput').focus();return}
- const target=inlineTarget();openDialog('Blood investigations parser','<p class="tiny">Paste labelled results. FBC, RP, LFT, CRP, Ca/Mg/PO4, troponin, coagulation, TFT, lipids, blood gas and common additional tests are recognised. Supplied units and comparison signs are preserved; no results or normal ranges are invented.</p><label for="fbcInput">Source report</label><textarea id="fbcInput" class="area" spellcheck="false" autocomplete="off" placeholder="Paste your laboratory report here"></textarea><div id="bloodWarnings" role="status"></div><label for="fbcPreview">Review and edit before inserting</label><textarea id="fbcPreview" class="area" spellcheck="false" placeholder="Paste results to preview"></textarea><p class="tiny">Only recognised labels are included. Add other tests by editing this preview. Changing the source regenerates the preview. Parsing runs locally.</p>',[{label:'Cancel'},{label:'Insert',primary:true,close:false,fn:()=>{const text=$('#fbcPreview').value.trim();if(!text)return toast('No results to insert.');if(!validInlineTarget(target))return toast('The patient or note changed. Reopen the blood parser.');const before=target.snapshot.slice(0,target.start),after=target.snapshot.slice(target.start+target.text.length);replaceInline(target,(before&&!before.endsWith('\n')?'\n':'')+text+(after&&!after.startsWith('\n')?'\n':''));closeDialog();toast('Blood investigations inserted.')}}]);
+ const target=inlineTarget();openDialog('Blood investigations parser','<p class="tiny">Paste labelled results. FBC, RP, LFT, CRP, Ca/Mg/PO4, troponin, coagulation, TFT, lipids, blood gas and common additional tests are recognised. The preview omits units and keeps comparison signs.</p><label for="fbcInput">Source report</label><textarea id="fbcInput" class="area" spellcheck="false" autocomplete="off" placeholder="Paste your laboratory report here"></textarea><div id="bloodWarnings" role="status"></div><label for="fbcPreview">Review and edit before inserting</label><textarea id="fbcPreview" class="area" spellcheck="false" placeholder="Paste results to preview"></textarea><p class="tiny">Only recognised labels are included. Add other tests by editing this preview. Changing the source regenerates the preview. Parsing runs locally.</p>',[{label:'Cancel'},{label:'Insert',primary:true,close:false,fn:()=>{const text=$('#fbcPreview').value.trim();if(!text)return toast('No results to insert.');if(!validInlineTarget(target))return toast('The patient or note changed. Reopen the blood parser.');const before=target.snapshot.slice(0,target.start),after=target.snapshot.slice(target.start+target.text.length);replaceInline(target,(before&&!before.endsWith('\n')?'\n':'')+text+(after&&!after.startsWith('\n')?'\n':''));closeDialog();toast('Blood investigations inserted.')}}]);
  $('#fbcInput').oninput=()=>{const result=parseBloodInvestigations($('#fbcInput').value);$('#fbcPreview').value=result.text;$('#bloodWarnings').textContent=result.warnings.join('\n')||(!result.text&&$('#fbcInput').value.trim()?'No recognised results. Review the source labels.':'');$('#bloodWarnings').style.whiteSpace='pre-wrap'};$('#fbcInput').focus();
 };
 fbcMenu.innerHTML='Blood investigation parser <span class="shortcut" aria-hidden="true">F5</span>';

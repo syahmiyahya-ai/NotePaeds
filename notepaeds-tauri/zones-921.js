@@ -1,3 +1,4 @@
+const passoverReviewTemplate="== REVIEW ==\n\n<<id\n\nISSUE:\n1. \nP/W -\nO/E -\nIx -\n\nGiven,\n\n\nProgress,\nSaturating under RA\n\nO/E: Alert, active and pink.\nWell perfused, CRT <2 sec.\nNot tachypnoea or recession.\n\nLungs: Equal air entry bilaterally.\nHeart sounds normal, no murmur.\nAbdomen soft, non-distended and non-tender.\nNo focal neurological deficit noted.\n\nIX:\n\nREVISED IMP:\n\nPLAN:\nIX -\n\n(A+B)\n\n(C)\nhydration\n\nMeds\n\n(D) Deterioration/Disposition";
 // Zone starters expand only on Enter so ==y and ==yt can coexist.
 const yellowBeds=['Bed 1','EYZ 1','Bed 2','Bed 3','EYZ 2','Bed 4','ISL 1','ISL 2','ISL 3','ISL 4','Cor 1','Cor 2','Cor 3','Cor 4','Bed 5','EYZ 3','Bed 6','Bed 7','EYZ 4','Bed 8'];
 // Positions are percentages of the user's floor sketch; the walls are decorative.
@@ -30,7 +31,16 @@ inlineEditor.addEventListener('keydown',e=>{
 },true);
 inlineEditor.addEventListener('keydown',e=>{
   if(e.isComposing||e.key!=='Enter'||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey||inlineEditor.selectionStart!==inlineEditor.selectionEnd)return;
-  const at=inlineEditor.selectionStart,match=inlineEditor.value.slice(0,at).match(/(?:^|\s)(==(?:yt|gt|rt|y|g))$/i);if(!match)return;
+  const at=inlineEditor.selectionStart,match=inlineEditor.value.slice(0,at).match(/(?:^|\s)(==(?:yt|gt|rt|review|y|g))$/i);if(!match)return;
+  if(match[1].toLowerCase()==='==review'){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const target=inlineTarget(at-match[1].length,at);
+    closeInline();
+    replaceInline(target,passoverReviewTemplate);
+    toast('Passover review inserted. Review the prefilled findings.');
+    return;
+  }
   const code=match[1].slice(2).toLowerCase(),zone={y:'yellow',g:'green',r:'red'}[code[0]],trauma=code.endsWith('t'),items=allSnips();
   const snippet=items.find(s=>s.id===(trauma?'trauma':zone+'_clerking'))||(!trauma?items.find(s=>s.id==='ed_clerking'):null);
   e.preventDefault();e.stopImmediatePropagation();if(!snippet)return toast('Clerking template unavailable. Check the snippets module.');

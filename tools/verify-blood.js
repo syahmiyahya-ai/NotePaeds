@@ -4,7 +4,7 @@ async page=>{
  const ed=page.locator('#editor');await ed.fill('Before\nAfter');await ed.evaluate(e=>{e.focus();e.setSelectionRange(7,7)});
  await ed.press('F5');ok(await page.locator('#fbcInput').isVisible(),'F5 opens parser without refreshing');
  await page.locator('#fbcInput').fill('Na 140 mmol/L\nCRP <5 mg/L\nTropI 12 ng/L');
- ok((await page.locator('#fbcPreview').inputValue()).includes('TropI 12 ng/L'),'expanded panels preview');
+ ok((await page.locator('#fbcPreview').inputValue()) === 'RP : Na 140\nCRP <5\nTropI 12','expanded panels preview');
  await page.locator('#fbcInput').press('F5');ok((await page.locator('#fbcInput').inputValue()).includes('Na 140'),'F5 preserves source');
  await page.locator('#fbcPreview').fill('Reviewed\nRP : Na 140 mmol/L');await page.getByRole('button',{name:'Insert',exact:true}).click();
  ok(await ed.inputValue()==='Before\nReviewed\nRP : Na 140 mmol/L\nAfter','editable preview inserted at original cursor');

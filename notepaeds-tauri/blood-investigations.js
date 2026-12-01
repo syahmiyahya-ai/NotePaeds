@@ -11,12 +11,12 @@ const bloodFields=[
  ['LFT','alt','ALT',String.raw`ALT|SGPT|Alanine[ \t]+(?:Aminotransferase|Transaminase)`],
  ['LFT','ast','AST',String.raw`AST|SGOT|Aspartate[ \t]+(?:Aminotransferase|Transaminase)`],
  ['LFT','alp','ALP',String.raw`ALP|Alkaline[ \t]+Phosphatase`],['LFT','ggt','GGT',String.raw`GGT|Gamma[ \t-]+(?:Glutamyl[ \t]+Transferase|GT)`],
- ['LFT','tbili','T.Bili',String.raw`Total[ \t]+Bilirubin|T\.?[ \t]*Bili(?:rubin)?|TBIL|Bilirubin`],
+ ['LFT','tbili','T.Bili',String.raw`Total[ \t]+Bili(?:rubin)?|T\.?[ \t]*Bili(?:rubin)?|TBIL|Bilirubin`],
  ['LFT','dbili','D.Bili',String.raw`Direct[ \t]+Bilirubin|Conjugated[ \t]+Bilirubin|D\.?[ \t]*Bili(?:rubin)?|DBIL`],
- ['LFT','alb','Alb',String.raw`Albumin|Alb`],['LFT','tp','TP',String.raw`Total[ \t]+Protein|T\.?[ \t]*Protein|TP`],
+ ['LFT','alb','Alb',String.raw`Albumin|Alb`],['LFT','tp','TP',String.raw`Protein,[ \t]*Total|Total[ \t]+Protein|T\.?[ \t]*Protein|TP`],
  ['CRP','crp','CRP',String.raw`C[ \t-]*Reactive[ \t]+Protein|CRP`],
  ['Minerals','ca','Ca',String.raw`Total[ \t]+Calcium|Calcium|Ca(?:\+\+)?`],
- ['Minerals','cca','Adj.Ca',String.raw`(?:Corrected|Adjusted)[ \t]+(?:Calcium|Ca)|(?:cCa|Adj\.?[ \t]*Ca)`],
+ ['Minerals','cca','Cor.Ca',String.raw`(?:Corrected|Adjusted)[ \t]+(?:Calcium|Ca)|(?:Cor\.?[ \t]*Ca|cCa|Adj\.?[ \t]*Ca)`],
  ['Minerals','ica','iCa',String.raw`Ionis?ed[ \t]+Calcium|Ionized[ \t]+Calcium|iCa`],
  ['Minerals','mg','Mg',String.raw`Magnesium|Mg`],['Minerals','po4','PO4',String.raw`Inorganic[ \t]+(?:Phosphate|Phosphorus)|Phosphate|Phosphorus|PO4|PO₄`],
  ['Cardiac','tropi','TropI',String.raw`(?:hs[ \t-]*)?(?:Troponin[ \t-]*I|Trop[ \t-]*I|TnI)`],
@@ -34,8 +34,52 @@ const bloodFields=[
 ].map(([panel,id,label,alias])=>({panel,id,label,alias}));
 const bloodUnitPattern=String.raw`(?:mL\s*\/\s*min\s*\/\s*1\.73\s*m(?:2|²)|(?:[x×]\s*)?10(?:\^|\*|\*\*)?(?:9|12)\s*\/\s*L|(?:mmol|µmol|μmol|umol|pmol|nmol|mEq|mg|ng|pg|µg|μg|ug|mcg|g|mIU|µIU|μIU|uIU|IU|mU|U)\s*\/\s*(?:dL|mL|L|mol)|mmHg|kPa|mm\s*\/\s*h(?:r)?|seconds?|secs?|s|fL|pg|%)`;
 function bloodNumber(value){if(!/\d/.test(value))return value.replace(/[ \t]+/g,' ');return value.replace(/(\.\d*?[1-9])0+(?=[eE]|$)|\.0+(?=[eE]|$)/,'$1').replace(/[ \t]+/g,'')}
+function normaliseBloodLayout(raw,warnings){
+ const lines=String(raw||'').replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').replace(/\*\*|__/g,'').split('\n');
+ const output=[];
+ const testLabel=new RegExp('^(?:'+bloodFields.map(field=>field.alias).join('|')+')$','i');
+ const scalar=/^(?:[<>≤≥]=?\s*)?[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+ let table=null;
+ for(const line of lines){
+  if(!line.trim()){output.push("");continue}
+  const separator=line.includes('\t')?'\t':line.includes('|')?'|':line.includes(',')?',':null;
+  const cells=separator?line.trimEnd().replace(/^\s*\||\|\s*$/g,'').split(separator).map(cell=>cell.trim()):[];
+  const label=cells.findIndex(cell=>/^(?:test(?: name)?|analyte|investigation|parameter|component|examination)$/i.test(cell));
+  const results=cells.map((cell,i)=>/^(?:result|value|test result|observed value|reported value)$/i.test(cell)?i:-1).filter(i=>i>=0);
+  if(label>=0&&results.length){
+   if(results.length>1)warnings.push("Multiple result columns. Review the intended sample.");
+   table={separator,label,result:results[0],width:cells.length,ambiguous:results.length!==1,
+    unit:cells.findIndex(cell=>/^units?$/i.test(cell))};
+   continue;
+  }
+  if(cells.length>1&&cells.every(cell=>testLabel.test(cell))){table={separator,labels:cells};continue}
+  if(table&&separator===table.separator){
+   if(table.labels){
+    if(cells.length===table.labels.length&&cells.every(cell=>!cell||scalar.test(cell))){
+     cells.forEach((cell,i)=>{if(cell)output.push(table.labels[i]+' '+cell)});
+    }else warnings.push('Review the values below the test names.');
+    table=null;continue;
+   }
+   if(!table.ambiguous&&cells.length===table.width&&cells[table.label]&&cells[table.result]){
+    output.push([cells[table.label],cells[table.result],cells[table.unit]].filter(Boolean).join(' '));
+   }
+   continue;
+  }
+  table=null;
+  if(cells.length===2&&scalar.test(cells[0])&&testLabel.test(cells[1])){output.push(cells[1]+" "+cells[0]);continue}
+  output.push(line.replace(/Protein,\s*Total/gi, "Total Protein").replace(/,\s*(?=[A-Za-z])/g,'; ').replace(/(\w)\s+[-–]\s+(?=[<>≤≥+\d])/g,'$1: '));
+ }
+ const label=new RegExp('^(?:'+bloodFields.map(field=>field.alias).join('|')+')$','i');
+ for(let i=0;i+1<output.length;i++){
+  if(label.test(output[i].trim()) && /^\s*[<>≤≥+\-\d.]/.test(output[i+1]) && /\d[ \t]*(?:[a-zµμ%×]|x[ \t]*10)/i.test(output[i+1])){
+   output[i]+=' '+output[i+1].trim();
+   output[i+1]='';
+  }
+ }
+ return output.join('\n');
+}
 function parseBloodInvestigations(raw){
- const source=String(raw||'').replace(/\*\*|__/g,'').replace(/\r/g,'');const candidates=[];
+ const warnings=[];const source=normaliseBloodLayout(raw,warnings);const candidates=[];
  for(const field of bloodFields){
   const pattern=new RegExp(String.raw`(^|[\s|;/])(?<label>${field.alias})(?![A-Za-z0-9])[ \t]*(?:[([](?<preunit>${bloodUnitPattern})[)\]][ \t]*)?(?:[:=|][ \t]*)?(?:(?<bareunit>${bloodUnitPattern})[ \t]*(?:[|:][ \t]*)?)?(?:(?:Critical[ \t]+)?(?:High|Low|H|L)[ \t]+)?(?<value>(?:[<>≤≥]=?[ \t]*)?[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?|Not[ \t]+Detected|Non[ \t-]*Reactive|Negative|Positive|Reactive|Detected|Pending|Haemolysed|Hemolyzed)(?![A-Za-z\d.,]|[ \t]*[-–—~][ \t]*\d)(?:[ \t]*(?:\|[ \t]*)?(?<postunit>${bloodUnitPattern})(?![A-Za-z]))?`,'gimu');
   for(const match of source.matchAll(pattern)){
@@ -44,15 +88,24 @@ function parseBloodInvestigations(raw){
    if(/^hs[ \t-]*$/i.test(source.slice(Math.max(0,labelStart-3),labelStart))&&!/^hs/i.test(match.groups.label))continue;
    const unit=(match.groups.postunit||match.groups.preunit||match.groups.bareunit||'').trim();let label=field.label;
    if(/^hs/i.test(match.groups.label)&&/^Trop/.test(label))label='hs-'+label;
-   candidates.push({field,label,labelStart,labelEnd,value:bloodNumber(match.groups.value),unit});
+   const flag=field.panel==='Other'&&/^[ \t]+(L|H)\b/i.exec(source.slice(match.index+match[0].length));
+   candidates.push({field,flag:flag&&flag[1].toUpperCase(),label,labelStart,labelEnd,value:bloodNumber(match.groups.value),unit});
   }
  }
  candidates.sort((a,b)=>(b.labelEnd-b.labelStart)-(a.labelEnd-a.labelStart)||a.labelStart-b.labelStart);
  const accepted=[];for(const candidate of candidates)if(!accepted.some(other=>candidate.labelStart<other.labelEnd&&candidate.labelEnd>other.labelStart))accepted.push(candidate);
- const values={},warnings=[],items=[];
+ const values={},items=[];
  for(const field of bloodFields){const readings=accepted.filter(x=>x.field.id===field.id);const unique=[...new Map(readings.map(x=>[[x.label,x.value,x.unit.toLowerCase().replace(/\s/g,'')].join('|'),x])).values()];if(unique.length>1){warnings.push('Multiple '+field.label+' results: '+unique.map(x=>x.value+(x.unit?' '+x.unit:'')).join('; ')+'. Not inserted automatically; choose the intended result in the preview.');continue}if(unique.length){const item=unique[0];values[field.id]=item.value;items.push(item)}}
- const format=item=>item.label+' '+item.value+(/^FBC/.test(item.field.panel)||!item.unit?'':' '+item.unit);
- const byPanel=panel=>items.filter(item=>item.field.panel===panel).map(format);
+ function format(item){
+  return item.label+' '+item.value+(item.flag?' '+item.flag:'');
+ }
+ function displayPanel(item){
+  if(item.field.id!=='hco3')return item.field.panel;
+  const headings=source.slice(0,item.labelStart).match(/\b(?:VBG|ABG|RP|LFT|FBC)\b/gi);
+  return headings&&/^(VBG|ABG)$/i.test(headings.at(-1))?'Gas':'RP';
+ }
+ const byPanel=panel=>items.filter(item=>displayPanel(item)===panel)
+  .sort((a,b)=>Number(a.field.id==='hco3')-Number(b.field.id==='hco3')).map(format);
  const lines=[],fbc=byPanel('FBC'),fbc2=byPanel('FBC2');if(fbc.length)lines.push('FBC : '+fbc.join(' / '));else if(fbc2.length)lines.push('FBC :');if(fbc2.length)lines.push(fbc2.join(' / '));
  for(const panel of ['RP','LFT','CRP','Minerals','Cardiac','Coag','TFT','Lipids','Gas','Other']){const found=byPanel(panel);if(!found.length)continue;if(['CRP','Minerals','Cardiac','Other'].includes(panel))lines.push(found.join(' / '));else{let label=panel;if(panel==='Gas')label=/\bVBG\b/i.test(source)&&!/\bABG\b/i.test(source)?'VBG':/\bABG\b/i.test(source)&&!/\bVBG\b/i.test(source)?'ABG':'Blood gas';lines.push(label+' : '+found.join(' / '))}}
  return {values,items,warnings,text:lines.join('\n')};
@@ -61,7 +114,7 @@ function parseBloodInvestigations(raw){
 // BLOOD_PARSER_UI
 fbcParser=function(){
  if($('#fbcInput')&&$('#dialog').classList.contains('show')){$('#fbcInput').focus();return}
- const target=inlineTarget();openDialog('Blood investigations parser','<p class="tiny">Paste labelled results. FBC, RP, LFT, CRP, Ca/Mg/PO4, troponin, coagulation, TFT, lipids, blood gas and common additional tests are recognised. Supplied units and comparison signs are preserved; no results or normal ranges are invented.</p><label for="fbcInput">Source report</label><textarea id="fbcInput" class="area" spellcheck="false" autocomplete="off" placeholder="Paste your laboratory report here"></textarea><div id="bloodWarnings" role="status"></div><label for="fbcPreview">Review and edit before inserting</label><textarea id="fbcPreview" class="area" spellcheck="false" placeholder="Paste results to preview"></textarea><p class="tiny">Only recognised labels are included. Add other tests by editing this preview. Changing the source regenerates the preview. Parsing runs locally.</p>',[{label:'Cancel'},{label:'Insert',primary:true,close:false,fn:()=>{const text=$('#fbcPreview').value.trim();if(!text)return toast('No results to insert.');if(!validInlineTarget(target))return toast('The patient or note changed. Reopen the blood parser.');const before=target.snapshot.slice(0,target.start),after=target.snapshot.slice(target.start+target.text.length);replaceInline(target,(before&&!before.endsWith('\n')?'\n':'')+text+(after&&!after.startsWith('\n')?'\n':''));closeDialog();toast('Blood investigations inserted.')}}]);
+ const target=inlineTarget();openDialog('Blood investigations parser','<p class="tiny">Paste labelled results. FBC, RP, LFT, CRP, Ca/Mg/PO4, troponin, coagulation, TFT, lipids, blood gas and common additional tests are recognised. The preview omits units and keeps comparison signs.</p><label for="fbcInput">Source report</label><textarea id="fbcInput" class="area" spellcheck="false" autocomplete="off" placeholder="Paste your laboratory report here"></textarea><div id="bloodWarnings" role="status"></div><label for="fbcPreview">Review and edit before inserting</label><textarea id="fbcPreview" class="area" spellcheck="false" placeholder="Paste results to preview"></textarea><p class="tiny">Only recognised labels are included. Add other tests by editing this preview. Changing the source regenerates the preview. Parsing runs locally.</p>',[{label:'Cancel'},{label:'Insert',primary:true,close:false,fn:()=>{const text=$('#fbcPreview').value.trim();if(!text)return toast('No results to insert.');if(!validInlineTarget(target))return toast('The patient or note changed. Reopen the blood parser.');const before=target.snapshot.slice(0,target.start),after=target.snapshot.slice(target.start+target.text.length);replaceInline(target,(before&&!before.endsWith('\n')?'\n':'')+text+(after&&!after.startsWith('\n')?'\n':''));closeDialog();toast('Blood investigations inserted.')}}]);
  $('#fbcInput').oninput=()=>{const result=parseBloodInvestigations($('#fbcInput').value);$('#fbcPreview').value=result.text;$('#bloodWarnings').textContent=result.warnings.join('\n')||(!result.text&&$('#fbcInput').value.trim()?'No recognised results. Review the source labels.':'');$('#bloodWarnings').style.whiteSpace='pre-wrap'};$('#fbcInput').focus();
 };
 fbcMenu.innerHTML='Blood investigation parser <span class="shortcut" aria-hidden="true">F5</span>';

@@ -99,13 +99,53 @@ function openRegimenInline(m,target,fluid=false,choice='patient'){
 medDialog=function(reference,target=null){const m=meds.find(x=>x.id===reference||x.name===reference);if(m||target)openRegimenInline(m,target,!!(target?.fluidInput||m?.fluidTemplate))};
 fluidDialog=function(m=null,target=null){openRegimenInline(m,target,true)};
 insertFastMedication=function(m,start=null,end=null){openRegimenInline(m,start===null?null:inlineTarget(start,end),!!m.fluidTemplate)};
+function patientPlaceholderEntries(patient){
+  const fields=[
+    ['id','Patient ID'],['vs','Vital signs'],['pw','Presenting complaints'],['under','Underlying conditions'],
+    ['dx','Impression'],['plan','Plan'],['ref','Referred from'],['otherwise','Otherwise'],['oe','Examination'],['location','Bed / QMS']
+  ];
+  const headings={'patient id':'id','vitals':'vs','vital signs':'vs','p/w':'pw','underlying':'under','u/l':'under','imp':'dx','revised imp':'dx','diagnosis':'dx','impression':'dx','plan':'plan','referred from':'ref','otherwise':'otherwise','o/e':'oe'};
+  const sections={};let current=null,lines=[];
+  function finishSection(){
+    if(current&&lines.some(line=>line.replace(/^\s*(?:\d+[.)]|[-*])?\s*$/,'').trim()))sections[current]=lines;
+    current=null;lines=[];
+  }
+  for(const line of patient.text.split(/\r?\n/)){
+    if(/^\s*(?:_{3,}|==)/.test(line)){finishSection();continue}
+    const heading=line.match(/^\s*([a-z][a-z /]+?)\s*[:,]\s*-?\s*(.*)$/i);
+    let content=line;
+    if(heading){
+      const key=headings[heading[1].trim().toLowerCase()];
+      const vital=current==='vs'&&/^(t|temp|hr|rr|bp|spo2|weight|pain|pain score|height|gcs)$/i.test(heading[1].trim());
+      if(!vital&&(key || !(current==='oe'&&/^(lungs|cvs|pa|ent|general|perfusion|hydration)$/i.test(heading[1].trim())))){
+        finishSection();
+        current=key||null;
+
+        content=heading[2];
+      }
+    }
+    if(current){
+      const end=content.indexOf(String.fromCharCode(96));
+      if(!/^\s*(?:<<|<insert )/i.test(content))lines.push(end<0?content:content.slice(0,end));
+      if(end>=0)finishSection();
+    }
+  }
+  finishSection();
+  const identifiers=patient.text.split(/\r?\n/).filter(line=>/^\s*(?:name|mrn|rn|wch|ic|dob|age|sex|weight)\s*:/i.test(line));
+  return fields.map(([id,title])=>{
+    let value=(sections[id]||[]).join('\n').trim();
+    if(id==='id'){const recorded=new Map();for(const line of [...identifiers,...(sections.id||[])]){const match=line.match(/^\s*(name|wch|dob|age|sex|weight|mrn|rn|ic)\s*:\s*(.+)$/i);if(match)recorded.set(match[1].toLowerCase(),line.trim())}value=['name','wch','dob','age','sex','weight','mrn','rn','ic'].map(key=>recorded.get(key)).filter(Boolean).join('\n')}
+    if(id==='location')value=locationLabel(patient);
+    return {title,searchText:id,desc:value?value.slice(0,90):'No value in this note',text:value,inlineKind:'patientField'};
+  });
+}
 function showInlineCommands(){
-  if(inlineComposing||inlineSession)return;const caret=inlineEditor.selectionStart;if(caret!==inlineEditor.selectionEnd)return closeInline();const before=inlineEditor.value.slice(0,caret),match=before.match(/(?:^|\s)(\/\/|;;|##)([^\n]*?)$/);if(!match)return closeInline();
-  const trigger=match[1],query=match[2].toLowerCase(),start=caret-query.length-2;let entries=trigger==='//'?allSnips().map(x=>({...x,inlineKind:'snippet'})):trigger===';;'?[{id:'__fluid__',title:'IV fluids',inlineKind:'fluid'},...meds.map(x=>({...x,inlineKind:'med'}))]:calculators.map(x=>({...x,inlineKind:'score'}));
+  if(inlineComposing||inlineSession)return;const caret=inlineEditor.selectionStart;if(caret!==inlineEditor.selectionEnd)return closeInline();const before=inlineEditor.value.slice(0,caret),match=before.match(/(?:^|\s)(\/\/|;;|##|<<)([^\n]*?)$/);if(!match)return closeInline();
+  const trigger=match[1],query=match[2].toLowerCase(),start=caret-query.length-2;let entries=trigger==='<<'?patientPlaceholderEntries(active()):trigger==='//'?allSnips().map(x=>({...x,inlineKind:'snippet'})):trigger===';;'?[{id:'__fluid__',title:'IV fluids',inlineKind:'fluid'},...meds.map(x=>({...x,inlineKind:'med'}))]:calculators.map(x=>({...x,inlineKind:'score'}));
   entries=entries.filter(x=>[x.title,x.name,x.desc,x.searchText].join(' ').toLowerCase().includes(query.trim())).slice(0,40);inlineList={entries,index:0,target:inlineTarget(start,caret)};drawInlineCommands();
 }
-function drawInlineCommands(){const list=inlineList;if(!list)return;inlinePanel.style.width='390px';inlinePanel.innerHTML='<h3>'+({'//':'Snippets',';;':'Medications / IV fluids','##':'Scoring'}[list.target.text.slice(0,2)])+'</h3>'+list.entries.map((x,i)=>`<button class="inline-option" role="option" aria-selected="${i===list.index}" data-inline-index="${i}">${esc(x.title||x.name)}<small>${esc(x.desc||x.dose||'')}</small></button>`).join('')+(list.entries.length?'':'<p>No matching items</p>')+'<div class="inline-hint">↑ ↓ choose · Enter open · Esc keep text</div>';inlinePanel.onkeydown=null;inlinePanel.querySelectorAll('[data-inline-index]').forEach(b=>b.onclick=()=>selectInlineCommand(Number(b.dataset.inlineIndex)));positionInline(list.target.start);inlinePanel.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
-function selectInlineCommand(index){const list=inlineList,item=list?.entries[index];if(!item)return;const t=list.target;closeInline();if(!validInlineTarget(t))return toast('The note changed. Type the command again.');if(item.inlineKind==='snippet'){replaceInline(t,item.text);return}if(item.inlineKind==='fluid'||item.inlineKind==='med'){openRegimenInline(item.inlineKind==='fluid'?null:item,t,item.inlineKind==='fluid'||!!item.fluidTemplate);return}
+function drawInlineCommands(){const list=inlineList;if(!list)return;inlinePanel.style.width='390px';inlinePanel.innerHTML='<h3>'+({'<<':'This patient’s note','//':'Snippets',';;':'Medications / IV fluids','##':'Scoring'}[list.target.text.slice(0,2)])+'</h3>'+list.entries.map((x,i)=>`<button class="inline-option" role="option" aria-selected="${i===list.index}" data-inline-index="${i}">${esc(x.title||x.name)}<small>${esc(x.desc||x.dose||'')}</small></button>`).join('')+(list.entries.length?'':'<p>No matching items</p>')+'<div class="inline-hint">↑ ↓ choose · Enter open · Esc keep text</div>';inlinePanel.onkeydown=null;inlinePanel.querySelectorAll('[data-inline-index]').forEach(b=>b.onclick=()=>selectInlineCommand(Number(b.dataset.inlineIndex)));positionInline(list.target.start);inlinePanel.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
+function selectInlineCommand(index){const list=inlineList,item=list?.entries[index];if(!item)return;const t=list.target;closeInline();if(!validInlineTarget(t))return toast('The note changed. Type the command again.');if(item.inlineKind==='patientField'){if(!item.text)return toast('No value recorded in this patient note.');replaceInline(t,item.text);return}if(item.inlineKind==='snippet'){replaceInline(t,item.text);return}if(item.inlineKind==='fluid'||item.inlineKind==='med'){openRegimenInline(item.inlineKind==='fluid'?null:item,t,item.inlineKind==='fluid'||!!item.fluidTemplate);return}
   if(item.kind==='arithmetic')basicCalculator();else if(item.kind==='score')scoreCalculator(item.id);else if(item.kind==='risk-rule')riskRuleCalculator(item.id);else if(item.kind==='resus')resusCalculator(item.id);else formulaCalculator(item.id);inlineScoreTarget=t;
 }
 const baseInsertText921=insertText;insertText=function(text){if(inlineScoreTarget){const t=inlineScoreTarget;replaceInline(t,text);inlineScoreTarget=null;return}baseInsertText921(text)};

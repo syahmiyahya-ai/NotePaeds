@@ -5,7 +5,7 @@ const r=parse('**HB** 12.00 g/dL\nWBC 2.80 Low\nPLT 119\nPCV 36.60 %\nMCV 75.60\
 assert.equal(r.text,'FBC : Hb 12 / WBC 2.8 / PLT 119\nHCT 36.6 / MCV 75.6 / MCHC 32.8');
 const panels=parse('Sodium (mmol/L) 140\nPotassium 4.20 mmol/L\nUrea 5\nCreatinine 32 umol/L\nALT 21 U/L\nAST 30\nALP 100\nTotal Bilirubin 12\nDirect Bilirubin 3\nAlbumin 40\nCRP < 5 mg/L\nCalcium 2.30\nCorrected Calcium 2.40\nIonized Calcium 1.20\nMagnesium 0.80\nPO4 1.30\nhs-Troponin I 12 ng/L\nTroponin T 9\nPT 12 s\nAPTT 30\nINR 1.0\nTSH 2\nFT4 12\nLDL 2\nVBG pH 7.32\npCO2 40\nBase Excess -3\nGlucose 5\nLactate 1.2\nLDH 200\nProcalcitonin 0.2\nFerritin 22');
 for(const [key,value] of Object.entries({na:'140',k:'4.2',urea:'5',cr:'32',alt:'21',ast:'30',alp:'100',tbili:'12',dbili:'3',alb:'40',crp:'<5',ca:'2.3',cca:'2.4',ica:'1.2',mg:'0.8',po4:'1.3',tropi:'12',tropt:'9',pt:'12',aptt:'30',inr:'1',tsh:'2',ft4:'12',ldl:'2',ph:'7.32',pco2:'40',be:'-3',glucose:'5',lactate:'1.2',ldh:'200',pct:'0.2',ferritin:'22'}))assert.equal(panels.values[key],value,key);
-assert(panels.text.includes('hs-TropI 12 ng/L'));assert(panels.text.includes('VBG :'));assert(panels.text.includes('Na 140 mmol/L'));
+assert(panels.text.includes('hs-TropI 12'));assert(panels.text.includes('VBG :'));assert(panels.text.includes('Na 140 /'));
 assert.equal(parse('Na 135-145\nHB (11–15)\nK\n4.2\nCRP unavailable').text,'');
 assert.equal(parse('Na 140\nSodium 141').values.na,undefined);assert.equal(parse('Na 140\nSodium 141').warnings.length,1);
 assert.equal(parse('Na 140\nSodium 140').warnings.length,0);
@@ -14,3 +14,17 @@ assert.equal(parse('CRP ≤ 0.0100 mg/L').values.crp,'≤0.01');assert.equal(par
 assert.equal(parse('Creatinine 1,200').text,'');assert.equal(parse('PCT 0.3').text,'');
 assert.equal(parse('CRP | mg/L | 5').values.crp,'5');
 console.log('Blood parser: panels, aliases, units, precision, comparisons, missing values, conflicts and ambiguity PASS');
+
+assert.equal(parse('VBG : pH 7.36 / BE -2 / HCO3 12').text,'VBG : pH 7.36 / BE -2 / HCO3 12');
+assert.equal(parse('Glucose 5.2 mmol/L L').text,'Glucose 5.2 L');
+
+assert.equal(parse('CRP <5 mg/L\nHbA1c 5.3%').text,'CRP <5\nHbA1c 5.3');
+assert.equal(parse('Reference range\tResult\tTest\tUnit\n135-145\t138\tSodium\tmmol/L\n3-5\t4.2\tK\tmmol/L').text,'RP : Na 138 / K 4.2');
+assert.equal(parse('| Value | Test | Reference range |\n| --- | --- | --- |\n| <5 | CRP | <10 |').text,'CRP <5');
+assert.equal(parse('Test,Range,Value\nCRP,<10,\nSodium,135-145,138').text,'RP : Na 138');
+assert.equal(parse('CRP - <5, Na 138, K 4.2').text,'RP : Na 138 / K 4.2\nCRP <5');
+assert.equal(parse('Test|Result|Result\nNa|138|140').text,'');
+assert.equal(parse('LFT\nProtein, Total\n    85 g/L (64~77) High\nAlb\n    42 g/L (38~54)\nALP\n    131 U/L (153~327) Low\nALT\n    8 U/L (9~25) Low\nTotal Bili\n    27 umol/L (3.4~20.5) High\nHaematology\nFBC\nWBC\n    8.6 x 10^9 / l (5.0~13.0)\nHB\n    7.1 g/dL (11.5~15.5) Low\nPLT\n    406.0 x 10^9 / l (180.0~400.0) High\nPCV\n    21.70 % (35.00~45.00) Low\nMCV\n    60.3 fl (77.0~95.0) Low\nMCHC\n    32.7 g/dL (31.0~37.0)\nRDW-SD\n----\nNEUT %\n45.1 %').text,'FBC : Hb 7.1 / WBC 8.6 / PLT 406\nHCT 21.7 / MCV 60.3 / MCHC 32.7\nLFT : ALT 8 / ALP 131 / T.Bili 27 / Alb 42 / TP 85');
+const mixed=parse('Observed Value | Component | Unit\n8 | ALT | U/L\n\n42 | Albumin | g/L\nRP\nK\tNa\tCr\n4.2\t138\t35\nCRP\n  <5 mg/L\n7.1 | HB');
+assert.equal(mixed.text,'FBC : Hb 7.1\nRP : Na 138 / K 4.2 / Cr 35\nLFT : ALT 8 / Alb 42\nCRP <5');
+assert(parse('Test|Result|Result\nNa|138|140').warnings.length);
