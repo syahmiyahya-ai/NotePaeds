@@ -1,8 +1,8 @@
 {
   "name": "notepaeds-tauri",
   "private": true,
-  "version": "9.3.6",
-  "description": "NotePaeds 9.3.6 Notepad-style Windows desktop application",
+  "version": "9.3.7",
+  "description": "NotePaeds 9.3.7 Notepad-style Windows desktop application",
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",
