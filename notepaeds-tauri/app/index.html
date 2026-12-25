@@ -2186,6 +2186,106 @@ const toolsMenuStyle=document.createElement('style');toolsMenuStyle.textContent=
 document.head.appendChild(toolsCompactStyle);
 
 // RELEASE_921_END
+// Local review workspace. A draft belongs only to the opening patient and note revision.
+function reviewSections(text){
+ const heads=[['Background',/^(?:underlying|background|pmh|past medical history)\b/i],['Presentation',/^(?:p\/w|hpc|presentation|history|chief complaint)\b/i],['Vitals',/^(?:vital signs?|vitals|hr|spo2|rr|bp|t\s*:|temperature)\b/i],['Examination',/^(?:o\/e|examination|exam|on examination)\b/i],['Impression',/^(?:imp|impression|diagnosis|assessment)\b/i],['Plan',/^(?:plan|management|disposition)\b/i]];
+ const lines=text.split('\n');let start=0,group='Other';
+ const sections=lines.map(line=>{
+  const label=heads.find(([,re])=>re.test(line.replace(/^[\s#*=-]+/,'')))?.[0];
+  if(label)group=label;
+  const row={group,label,line,start};start+=line.length+1;return row;
+ });
+ return {sections,missing:heads.slice(1).map(h=>h[0]).filter(k=>!sections.some(r=>r.label===k))};
+}
+function applyReview(owner,original,next){
+ if(active()!==owner||owner.text!==original||!next.trim()||original===next)return false;
+ pushHistory();owner.text=next;syncTitle(owner);render();pushHistory();queueSave();return true;
+}
+(()=>{
+ const style=document.createElement('style');
+ style.textContent=`
+ #npReview{width:min(1080px,94vw);max-width:96vw;max-height:94vh;padding:18px;border:1px solid #cad7e4;border-radius:15px;background:#f7fafc;color:#19324c;box-shadow:0 18px 70px #10234050;font:14px/1.45 system-ui}
+ #npReview::backdrop{background:#182f4966}
+ #npReview header,#npReview footer,#npReview nav{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+ #npReview strong{margin-right:auto;font-size:17px}
+ #npReview button,#npReviewLaunch{border:1px solid #cbd8e5;border-radius:7px;background:white;color:#1a4a70;padding:6px 11px;cursor:pointer;font:inherit}
+ #npReviewLaunch{margin-left:auto;padding:3px 10px;white-space:nowrap}
+ #npReview button:hover,#npReview button[aria-pressed=true],#npReview button.primary{background:#125c94;color:white}
+ #npReview button:disabled{opacity:.5;cursor:default}
+ #npReview .split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+ #npReview label{min-width:0;font-weight:600}
+ #npReview textarea,#npReview pre{display:block;box-sizing:border-box;resize:none;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;width:100%;height:48vh;margin:5px 0 0;padding:13px;background:white;color:#192e43;border:1px solid #c9d7e4;border-radius:9px;font:14px/1.55 Consolas,monospace;user-select:text}
+ #npReview mark{background:#ffe299;color:#152839}
+ #npReview summary{cursor:pointer}#npReview footer span{margin-right:auto}
+ #npReview p{margin:8px 0;font-size:13px;color:#445e74}
+ @media(max-width:720px){#npReview .split{grid-template-columns:1fr}#npReview textarea,#npReview pre{height:25vh}}
+ @media(prefers-reduced-motion:no-preference){#npReview[open]{animation:npIn .14s ease-out}@keyframes npIn{from{opacity:0;transform:translateY(4px)}}}
+ `;
+ document.head.append(style);
+ const launch=document.createElement('button');launch.id='npReviewLaunch';launch.textContent='Review';launch.title='Review note (Ctrl+Shift+R)';$('#menubar').append(launch);
+ let open=false;
+ function review(){
+  if(open||$('#dialog').classList.contains('show')||!active())return;
+  const owner=active(),original=owner.text;
+  const modal=document.createElement('dialog');modal.id='npReview';modal.setAttribute('aria-label','Review current note');
+  modal.innerHTML=`<header><strong>Review note</strong><button data-template>ED headings</button><button data-undo>Undo edit</button><button data-close>Close</button></header>
+  <p>Local review · Select a heading to highlight the original. Check all details before applying.</p>
+  <nav aria-label="Original note sections"></nav>
+  <div class="split"><label>Original<pre tabindex="0"></pre></label><label>Working draft<textarea spellcheck="false" autocomplete="off"></textarea></label></div>
+  <details><summary>Original background</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details>
+  <p data-check></p><footer><span role="status"></span><button data-copy>Copy draft</button><button class="primary" data-apply>Apply to note</button></footer>`;
+  document.body.append(modal);open=true;
+  const find=s=>modal.querySelector(s),draft=find('textarea'),source=find('pre'),status=find('[role=status]'),apply=find('[data-apply]');
+  draft.value=original;
+  const rows=reviewSections(original).sections;
+  find('details div').textContent=rows.filter(r=>r.group==='Background').map(r=>r.line).join('\n')||'No background heading detected.';
+  function highlight(k){
+   source.replaceChildren();
+   for(const r of rows){
+    const el=document.createElement(k===r.group?'mark':'span');el.textContent=r.line;source.append(el,'\n');
+   }
+   for(const b of find('nav').children)b.setAttribute('aria-pressed',String(b.textContent===k));
+   source.scrollTop=0;source.querySelector('mark')?.scrollIntoView({block:'nearest'});
+  }
+  for(const k of ['All',...new Set(rows.map(r=>r.label).filter(Boolean))]){
+   const b=document.createElement('button');b.textContent=k;b.onclick=()=>highlight(k);find('nav').append(b);
+  }
+  function refresh(){
+   const missing=reviewSections(draft.value).missing;
+   find('[data-check]').textContent=missing.length?'Headings not detected · '+missing.join(', '):'Headings detected · Content still needs review.';
+   apply.disabled=!draft.value.trim()||draft.value===original;
+   status.textContent=draft.value===original?'Unchanged':'Draft only';
+  }
+  function close(){if(original===draft.value||confirm('Discard changes to this draft?'))modal.close()}
+  modal.oncancel=e=>{e.preventDefault();close()};
+  modal.onclose=()=>{modal.remove();open=false;$('#editor').focus()};
+  find('[data-close]').onclick=close;
+  find('[data-template]').onclick=()=>{
+   const missing=reviewSections(draft.value).missing;
+   if(!missing.length){status.textContent='All headings present';return}
+   draft.focus();draft.setSelectionRange(draft.value.length,draft.value.length);
+   document.execCommand('insertText',false,(draft.value?'\n\n':'')+missing.map(k=>k+': ').join('\n\n'));refresh();
+  };
+  find('[data-undo]').onclick=()=>{draft.focus();document.execCommand('undo');refresh()};
+  draft.oninput=refresh;
+  find('[data-copy]').onclick=async()=>{
+   if(!draft.value.trim())return;
+   try{await navigator.clipboard.writeText(draft.value);status.textContent='Copied ✓'}catch{draft.select();status.textContent='Press Ctrl+C to copy'}
+  };
+  apply.onclick=()=>{
+   if(!applyReview(owner,original,draft.value)){status.textContent='Note changed. Close and reopen review.';return}
+   modal.close();toast('Review applied · Ctrl+Z to undo');
+  };
+  modal.addEventListener('keydown',e=>e.stopPropagation());
+  modal.showModal();highlight('All');refresh();draft.focus();
+ }
+ launch.onclick=review;
+ window.addEventListener('keydown',e=>{
+  if(open)return
+  if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='r'){e.preventDefault();e.stopPropagation();review()}
+ },true);
+})();
+
 
 })();
 </script>
